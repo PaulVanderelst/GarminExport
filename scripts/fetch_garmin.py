@@ -24,18 +24,23 @@ FIELDS = [
 # ─── I/O ──────────────────────────────────────────────────────────────────────
 
 def download_existing_csv(url: str, path: Path):
-    """Télécharge le CSV depuis Flask pour préserver l'historique."""
+    """Télécharge le CSV depuis Flask pour préserver l'historique. Si la
+    lecture échoue (jeton refusé, serveur indisponible...), on arrête tout :
+    continuer avec un historique vide puis l'envoyer écraserait toutes les
+    activités déjà enregistrées sur le site."""
+    jeton = os.environ.get("UPLOAD_TOKEN", "").strip()
     try:
-        r = requests.get(f"{url}/download/garmin_activities.csv", timeout=15)
-        if r.status_code == 200:
-            path.write_bytes(r.content)
-            print(f"📥 CSV récupéré depuis Flask ({len(r.content)} bytes)")
-        elif r.status_code == 404:
-            print("ℹ️  Aucun CSV sur le serveur — premier run.")
-        else:
-            print(f"⚠️  Réponse inattendue du serveur : {r.status_code}")
+        r = requests.get(f"{url}/download/garmin_activities.csv",
+                         headers={"X-Upload-Token": jeton} if jeton else {}, timeout=15)
     except Exception as e:
-        print(f"⚠️  Impossible de récupérer le CSV : {e}")
+        raise SystemExit(f"Impossible de récupérer le CSV ({e}) : arrêt pour ne pas écraser l'historique.")
+    if r.status_code == 200:
+        path.write_bytes(r.content)
+        print(f"📥 CSV récupéré depuis Flask ({len(r.content)} bytes)")
+    elif r.status_code == 404:
+        print("ℹ️  Aucun CSV sur le serveur — premier run.")
+    else:
+        raise SystemExit(f"Réponse inattendue du serveur ({r.status_code}) : arrêt pour ne pas écraser l'historique.")
 
 
 def load_existing(path: Path) -> tuple[list[dict], set]:

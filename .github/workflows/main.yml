@@ -31,6 +31,8 @@ jobs:
           GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
           FLASK_UPLOAD_URL: ${{ secrets.FLASK_UPLOAD_URL }}
+          # Aussi exigé pour /download une fois UPLOAD_TOKEN configuré côté site
+          UPLOAD_TOKEN: ${{ secrets.UPLOAD_TOKEN }}
         run: python scripts/fetch_garmin.py
 
       # Seulement si une nouvelle activité a été trouvée : évite de renvoyer
